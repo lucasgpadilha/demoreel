@@ -318,8 +318,8 @@ def run_game(command: Sequence[str], *, env: Mapping[str, str] | None = None, cw
         try:
             proc = _start(command, env, cwd, log_handle, container)
         except OSError as exc:
-            hint = " (Access is denied: check the antivirus / folder permissions)" if isinstance(
-                exc, PermissionError) else ""
+            hint = (" (Access is denied: an anti-cheat such as FACEIT's running, an antivirus, or the folder's "
+                    "permissions)") if isinstance(exc, PermissionError) else ""
             raise RenderError(f"Could not start the game: {exc}{hint}") from exc
 
         started = time.monotonic()

@@ -82,8 +82,9 @@ class HlaeFailed(RenderError):
 
 
 def anti_cheat_note(names: list[str]) -> str:
-    return (f"{' and '.join(names)} is running on this machine, and it does not let HLAE start CS2. Close it "
-            "(not just its window: quit it from the system tray) to record with HLAE.")
+    return (f"{' and '.join(names)} is running on this machine, and it does not let demoreel start CS2, neither "
+            "through HLAE nor with the game's own recorder (Windows answers \"access denied\"). Quit it from the "
+            "system tray (closing its window is not enough), then record again.")
 
 
 # An error box that names HLAE's hook (after a CS2 update: "AfxHookSource2 ... addresses.cpp ...").
@@ -378,21 +379,18 @@ class IngameRenderer:
             try:
                 return self._render_locked(job, settings)
             except HlaeFailed as exc:
-                if not auto:
+                # An anti-cheat that kept HLAE out refuses the game's own recorder the game as well; and it is
+                # not HLAE's fault, so nothing is remembered: HLAE is used again once the anti-cheat is closed.
+                if not auto or exc.anti_cheats:
                     raise
-                if exc.anti_cheats:
-                    # Not HLAE's fault: it is tried again once the anti-cheat is closed.
-                    why = anti_cheat_note(exc.anti_cheats)
-                else:
-                    # After a CS2 update HLAE is usually the first to break: record this one with the game's own
-                    # recorder, and keep doing so for this HLAE and this CS2 patch until either changes.
-                    remember_hlae_failure(settings, str(exc))
-                    why = str(exc)
-                log.warning("HLAE failed; recording again with the game's own recorder: %s", why)
+                # After a CS2 update HLAE is usually the first to break: record this one with the game's own
+                # recorder, and keep doing so for this HLAE and this CS2 patch until either changes.
+                remember_hlae_failure(settings, str(exc))
+                log.warning("HLAE failed; recording again with the game's own recorder: %s", exc)
                 job.progress(0.05, "HLAE did not record; recording with the game's own recorder")
                 result = self._render_locked(job, settings, backend="startmovie")
                 result.details["warnings"].insert(0, f"Recorded with the game's own recorder instead of HLAE. "
-                                                     f"{why}")
+                                                     f"{exc}")
                 return result
 
     @staticmethod
@@ -415,6 +413,9 @@ class IngameRenderer:
         options = job.options
         extra = options.extra or {}
         warnings: list[str] = []
+        blockers = self._blocking_anti_cheats()
+        if blockers:  # HLAE's loader would show an "access denied" box; CS2 started directly is refused too
+            raise RenderError(anti_cheat_note(blockers))
         if backend is None:
             backend = self._backend(settings, extra)
             failed = hlae_failure(settings) if settings.hlae_available else None
@@ -422,14 +423,6 @@ class IngameRenderer:
                 warnings.append(f"{_hlae_name(settings)} is not used with this CS2 patch: it did not record with "
                                 f"it before ({failed}). Install a newer HLAE in {settings.hlae_root}/<version>/ "
                                 "to try HLAE again.")
-            blockers = self._blocking_anti_cheats() if backend == "hlae" else []
-            if blockers:  # HLAE would only show its "access denied" box on the desktop
-                if self._requested_backend(settings, extra) != "auto":
-                    raise HlaeFailed(f"{anti_cheat_note(blockers)} Or record with the game's own recorder: "
-                                     "options.extra.ingame_backend = \"startmovie\".", anti_cheats=blockers)
-                backend = "startmovie"
-                warnings.append(f"Recorded with the game's own recorder instead of HLAE. "
-                                f"{anti_cheat_note(blockers)}")
         hlae = backend == "hlae"
         hlae_dir = Path(os.path.abspath(job.work_dir)) / "hlae"
         width, height, fps = encode.even(options.width), encode.even(options.height), max(1, int(options.fps))

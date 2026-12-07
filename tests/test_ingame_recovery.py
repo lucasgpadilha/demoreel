@@ -366,6 +366,15 @@ def test_run_game_hands_the_process_to_its_containment_and_lets_go_after(tmp_pat
     assert watched.events[-2:] == ["kill", "close"]
 
 
+def test_a_game_the_system_refuses_to_start_fails_with_a_readable_error(monkeypatch):
+    def refuse(*args, **kwargs):
+        raise PermissionError(13, "Access is denied")
+
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    with pytest.raises(launcher.RenderError, match="Could not start the game.*anti-cheat such as FACEIT"):
+        launcher.run_game([sys.executable, "-c", "pass"], timeout_s=30, poll_s=0.05, contain=WatchedContainment)
+
+
 def test_a_job_is_given_back_when_its_worker_stops(monkeypatch):
     """Ctrl+C on `demoreel serve`, or SIGTERM: the job sees itself cancelled, the recording puts the folder back,
     and the job waits in the queue for the next worker instead of ending as canceled."""
