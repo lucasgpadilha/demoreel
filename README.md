@@ -22,9 +22,20 @@ and *edit* its highlights.
 ```
 
 > **Status: early (v0.1).** Analysis, highlight detection, the API, MCP server, web UI and the 2D renderer
-> work end to end on real demos. The in-game (first-person) renderer has produced correct clips on Windows
-> with the current CS2 build (single and multi-take, from the CLI and through the server), on one machine so far — see what is and is not
-> verified in [docs/ingame-recording.md](docs/ingame-recording.md), and the [roadmap](ROADMAP.md).
+> work end to end on real demos. The in-game (first-person) renderer has recorded thousands of videos (see
+> [In use](#in-use)), all of them on one Windows PC; on Linux it has not been tried yet. What is and is not
+> verified is in [docs/ingame-recording.md](docs/ingame-recording.md), the plan in the [roadmap](ROADMAP.md).
+
+## In use
+
+demoreel runs the match pages and clips of a Brazilian CS2 community that plays most nights: one gaming PC
+records, a small cloud server shows the results to the players. From mid-November to the end of December 2026:
+
+- **226 matches** analysed: 5,006 rounds, 120 hours of demos. One more demo could not be read.
+- **3,274 first-person videos** published from 213 of those matches, 13.5 hours in all (every play comes out
+  twice, in 16:9 and in 9:16).
+- **242 of 263 recording jobs** finished. Of the 21 that failed, 14 had CS2 refused at start ("access is
+  denied"), which is what an anti-cheat left open does; demoreel now checks for that before it starts.
 
 ## What you get
 
@@ -59,14 +70,24 @@ and *edit* its highlights.
 
 ## Quick start
 
-Requirements: Windows or Linux (macOS is not supported), [git](https://git-scm.com/downloads) and
-[uv](https://docs.astral.sh/uv/). uv downloads its own Python and the dependencies, so the first run needs
+Requirements: Windows or Linux (macOS is not supported) and [uv](https://docs.astral.sh/uv/). uv downloads its own Python and the dependencies, so the first run needs
 internet. ffmpeg is bundled. On Linux the video drawing (skia) also needs three system libraries, which minimal
-servers and WSL lack (without them `uv sync` works and the first video fails):
+servers and WSL lack (without them it installs and the first video fails):
 
 ```bash
 sudo apt-get install -y libgl1 libegl1 libfontconfig1   # Debian / Ubuntu
 ```
+
+```bash
+uvx --python 3.13 demoreel serve
+```
+
+Open <http://127.0.0.1:8000>, drop a demo, watch the highlights. API docs live at `/docs`. Everything it stores
+goes into a `data` folder where you ran it (`DEMOREEL_DATA_DIR` puts it elsewhere). To keep the command
+installed: `uv tool install --python 3.13 demoreel`, or `pip install demoreel` in an environment of yours.
+
+From a clone, which is what the rest of the documentation assumes (`uv run demoreel …`; installed, leave the
+`uv run` out):
 
 ```bash
 git clone https://github.com/lucasgpadilha/demoreel && cd demoreel
@@ -74,10 +95,8 @@ uv sync
 uv run demoreel serve
 ```
 
-Open <http://127.0.0.1:8000>, drop a demo, watch the highlights. API docs live at `/docs`.
-
 - Demos: CS2 `.dem`, also compressed as `.gz`, `.bz2` or `.zip`; `.zst` only when the server runs Python 3.14+
-  (the clone pins 3.13). CS:GO demos are refused.
+  (the commands here use 3.13). CS:GO demos are refused.
 - The first 2D video downloads the map images ([Renderers](#renderers)); afterwards nothing is downloaded.
 - First-person recording also needs CS2 through Steam, a GPU and the CS Demo Manager playback plugin, a
   third-party binary (MIT) that demoreel does not ship and that you download yourself:
@@ -228,7 +247,7 @@ uv run pytest            # tests needing a real demo run only if you put .dem fi
 uv run ruff check src tests
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The plan — in particular in-game recording hardening and **automatic
+See [CONTRIBUTING.md](CONTRIBUTING.md); what changed in each version is in [CHANGELOG.md](CHANGELOG.md). The plan — in particular in-game recording hardening and **automatic
 editing** (intro/outro bumpers, per-client/map/situation templates, music, transitions, speed ramps) — is in
 [ROADMAP.md](ROADMAP.md).
 

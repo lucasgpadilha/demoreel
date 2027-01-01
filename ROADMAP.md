@@ -10,9 +10,9 @@ Status legend: ✅ done · 🚧 in progress · 🔜 next · 💡 idea
 - ✅ Highlights as editable, declarative specs (segments with ticks, POV, speed, caption) + validated edit operations
 - ✅ Async jobs (DB-backed queue, worker capabilities, long-poll, webhooks)
 - ✅ 2D tactical replay renderer (runs anywhere, no game needed)
-- 🚧 In-game renderer (real CS2 footage from the player's POV) — ported from cs-demo-manager's flow; first
-  real recordings work on Windows (single and multi-take, CLI and server queue); reels, cancel and Linux
-  still unverified
+- 🚧 In-game renderer (real CS2 footage from the player's POV) — ported from cs-demo-manager's flow; in regular
+  use on one Windows PC since November 2026 (3,274 videos from 213 matches); reels, cancel and Linux still
+  unverified
 - ✅ REST API + OpenAPI, MCP server (HTTP + stdio), CLI
 - ✅ Web UI redesigned around video ("the tape"), themed by the brand kit, pt-BR + en
 - ✅ Brand kits, generated intro/outro bumpers with sound, HUD, masters — see section 2

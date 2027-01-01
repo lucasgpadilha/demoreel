@@ -1,0 +1,71 @@
+name: Release
+
+# Pushing a tag vX.Y.Z builds the package, tries it in a clean environment, publishes it to PyPI and opens the
+# GitHub release with that version's section of CHANGELOG.md. PyPI accepts this workflow as a "trusted publisher"
+# (pypi.org -> Publishing: repository demoreel, workflow release.yml, environment pypi): there is no token here.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: The tag is the version of the code
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, pyproject.toml says $version"; exit 1; }
+      - run: uv build
+      - name: The wheel runs on its own
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 libegl1 libfontconfig1
+          cd "$RUNNER_TEMP"
+          uvx --python 3.13 --from "$GITHUB_WORKSPACE"/dist/*.whl demoreel doctor
+      - name: Release notes
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## /{on = index($0, "## " v " ") == 1; next} on' CHANGELOG.md > notes.md
+          grep -q . notes.md || { echo "CHANGELOG.md has no section for $GITHUB_REF_NAME"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notes
+          path: notes.md
+
+  pypi:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github:
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/download-artifact@v4
+        with:
+          name: notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --title "demoreel ${GITHUB_REF_NAME#v}" --notes-file notes.md --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

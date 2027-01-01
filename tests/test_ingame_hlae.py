@@ -265,21 +265,20 @@ def _failures(settings) -> Path:
     return settings.data_dir / "hlae-failures.json"
 
 
-def test_with_an_anti_cheat_running_auto_records_with_the_game_and_hlae_is_not_started(hlae_env):
-    """FACEIT's anti-cheat refuses HLAE the game ("access denied" box on the desktop): do not even try."""
+@pytest.mark.parametrize("backend", [None, "hlae", "startmovie"])
+def test_with_an_anti_cheat_running_the_game_is_not_started_at_all(hlae_env, backend):
+    """FACEIT's anti-cheat refuses HLAE the game ("access denied" box on the desktop), and CS2 started directly
+    gets "access denied" as well (seen 2026-12-06): no backend can record, so none is tried."""
     settings, demo, tmp_path = hlae_env
     loader, game = FakeHlae(settings), FakeGame(settings)
     rendering = IngameRenderer(settings, run_loader=loader, run_game=game, resolve_slots=lambda d, t: {STEAM_A: 6},
                                is_cs2_running=lambda: False, is_steam_running=lambda: True,
                                find_dialog=lambda marker: None, anti_cheats=lambda: FACEIT)
-    result = rendering.render(make_job(demo, tmp_path, CLIP))
-    assert loader.calls == [] and game.calls == 1 and result.details["backend"] == "startmovie"
-    assert any("FACEIT Anti-Cheat is running" in w and "system tray" in w for w in result.details["warnings"])
+    extra = {"ingame_backend": backend} if backend else {}
+    with pytest.raises(RenderError, match="FACEIT Anti-Cheat is running.*system tray"):
+        rendering.render(make_job(demo, tmp_path, CLIP, **extra))
+    assert loader.calls == [] and game.calls == 0
     assert not _failures(settings).exists(), "an anti-cheat is not HLAE's fault: nothing to remember"
-
-    with pytest.raises(HlaeFailed, match="FACEIT Anti-Cheat is running") as excinfo:  # HLAE asked for by name
-        rendering.render(make_job(demo, tmp_path / "named", CLIP, ingame_backend="hlae"))
-    assert 'ingame_backend = "startmovie"' in str(excinfo.value) and loader.calls == []
 
 
 def test_hlae_refused_by_an_anti_cheat_started_meanwhile_is_not_remembered_as_broken(hlae_env):
@@ -293,11 +292,10 @@ def test_hlae_refused_by_an_anti_cheat_started_meanwhile_is_not_remembered_as_br
     rendering = IngameRenderer(settings, run_loader=refused, run_game=game, resolve_slots=lambda d, t: {STEAM_A: 6},
                                is_cs2_running=lambda: False, is_steam_running=lambda: True,
                                find_dialog=lambda marker: None, anti_cheats=lambda: next(seen, FACEIT))
-    result = rendering.render(make_job(demo, tmp_path, CLIP))
-    assert game.calls == 1 and result.details["backend"] == "startmovie"
-    first = result.details["warnings"][0]
-    assert first.startswith("Recorded with the game's own recorder instead of HLAE.") and "FACEIT" in first
-    assert "newer HLAE" not in first
+    with pytest.raises(HlaeFailed, match="FACEIT Anti-Cheat is running") as excinfo:
+        rendering.render(make_job(demo, tmp_path, CLIP))
+    assert game.calls == 0, "the game's own recorder would be refused too"
+    assert "newer HLAE" not in str(excinfo.value)
     assert not _failures(settings).exists() and rendering._backend(settings, {}) == "hlae"
 
 
