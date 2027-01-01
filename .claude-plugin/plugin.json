@@ -1,6 +1,6 @@
 {
   "name": "demoreel",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn CS2 demos into match stats, highlight clips and videos: a skill that teaches the agent demoreel, plus a connection to its MCP server (by default a local `uv run demoreel serve` at http://127.0.0.1:8000/mcp; the address and key are asked on install).",
   "author": {
     "name": "Lucas Padilha",

@@ -196,6 +196,12 @@ like its takes (`<n>-sequence…`) are deleted, then the folders left empty.
 
 ## Known pitfalls
 
+- **The same play stalls every time.** Some moments of some demos make CS2 itself fail. Seen on 2026-12-28 and
+  29: one play out of eight stopped within the same 330 ticks in three attempts. With HLAE the game stayed open,
+  writing nothing, until `Recording stalled: nothing written for 300 s`; with the game's own recorder it exited
+  and the error was `CS2 wrote no frames`. That time the game left a `cs2_*_error.mdmp` in `game/bin/win64`
+  naming the cause: `Assertion Failed in function CNmBoneMaskTaskList::GenerateBoneMask()`. Changing the
+  backend does not help: leave that play out, and try again after a CS2 update.
 - **CS2 updates break the plugin, and HLAE.** Both hook game internals; after a game update the game may crash,
   show an error box, or the plugin may silently not load. The recorder does not wait the whole start-up
   timeout for that:
@@ -452,8 +458,10 @@ makes that the rule. Seen on 2026-11-25: HLAE 2.193.1 on CS2 1.42.0.1 stopped th
 Verified with HLAE 2.193.0: three plays / six takes at 1080p30 (x264 and NVENC) and 1080p60 (NVENC), frame
 counts 1928–1930 of 1930 expected, sound present, kill feed only, automatic x-ray. Then with HLAE 2.193.2 on
 CS2 1.42.0.1, a fixed camera and two players in one launch (see [What has been verified](#what-has-been-verified)).
-Not verified: cancellation mid-recording, a stalled HLAE session, the automatic fall-back to the game's own
-recorder against a real broken HLAE.
+A stalled HLAE session was seen on 2026-12-28 (see [Known pitfalls](#known-pitfalls), "the same play stalls
+every time"): demoreel closed the game after 300 s, and the other matches in the queue recorded normally.
+Not verified: cancellation mid-recording, the automatic fall-back to the game's own recorder against a real
+broken HLAE.
 
 ## Attribution
 
